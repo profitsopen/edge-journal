@@ -108,6 +108,10 @@ const MISTAKE_OPTIONS = [
   { id:"ignored",   label:"Ignored Signal",    color:"#94a3b8" },
 ];
 
+// ─── CANDLE TYPES ─────────────────────────────────────────────────────────────
+const CANDLE_TYPES = ["Bullish", "Bearish", "Doji", "Spinning Top", "Hammer", "Hanging Man", "Engulfing", "Harami"];
+const TIMEFRAMES = ["4H", "1H", "30m", "15m", "5m"];
+
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 const fmt        = (n, d=2)  => n == null ? "—" : (n >= 0 ? "+" : "") + "$" + Math.abs(n).toFixed(d);
 const fmtAbs     = (n, d=0)  => n == null ? "—" : "$" + Math.abs(n).toFixed(d);
@@ -1182,6 +1186,47 @@ function TradeDetailPage({ trades, selectedDayId, selectedTradeId, onBack, dayMe
               const active = (n.mistakes||[]).includes(m.id);
               return <button key={m.id} type="button" onClick={()=>toggleMistake(m.id)} style={{ padding:"5px 12px", borderRadius:20, border:`1px solid ${active?m.color:"var(--border)"}`, background:active?m.color+"22":"transparent", color:active?m.color:"var(--muted)", fontSize:11 }}>{active?"✕ ":""}{m.label}</button>;
             })}
+          </div>
+        </div>
+
+        <div style={{ marginBottom:16, padding:"12px 14px", background:"var(--surface2)", border:"1px solid var(--border2)", borderRadius:9 }}>
+          <div style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"var(--muted)", letterSpacing:"0.1em", marginBottom:12 }}>MARKET CONTEXT AT ENTRY</div>
+
+          <div style={{ marginBottom:14 }}>
+            <div style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"var(--muted)", marginBottom:8 }}>Candle Types by Timeframe</div>
+            {TIMEFRAMES.map(tf=>(
+              <div key={tf} style={{ display:"flex", gap:10, alignItems:"center", marginBottom:7 }}>
+                <span style={{ fontFamily:"var(--font-mono)", fontSize:11, fontWeight:600, color:"var(--muted)", minWidth:35 }}>{tf}</span>
+                <div style={{ display:"flex", gap:4, flexWrap:"wrap", flex:1 }}>
+                  {CANDLE_TYPES.map(ct=>{
+                    const candleKey = `candle_${tf}`;
+                    const selected = n[candleKey] === ct;
+                    return (
+                      <button key={ct} type="button" onClick={()=>upd(candleKey, selected?null:ct)}
+                        style={{ padding:"4px 10px", borderRadius:5, fontSize:10, fontFamily:"var(--font-mono)", border:`1px solid ${selected?"var(--blue)":"var(--border)"}`, background:selected?"var(--blue)22":"transparent", color:selected?"var(--blue)":"var(--muted)" }}>
+                        {ct}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <div style={{ fontFamily:"var(--font-mono)", fontSize:9, color:"var(--muted)", marginBottom:8 }}>200-Day Moving Average Position</div>
+            <div style={{ display:"flex", gap:8 }}>
+              {[{v:"above",l:"↑ Above",c:"var(--green)"},{v:"below",l:"↓ Below",c:"var(--red)"},{v:"at",l:"= At/Near",c:"var(--gold)"}].map(o=>{
+                const maKey = "maPosition";
+                const selected = n[maKey] === o.v;
+                return (
+                  <button key={o.v} type="button" onClick={()=>upd(maKey, selected?null:o.v)}
+                    style={{ flex:1, padding:"7px 0", border:`1px solid ${selected?o.c:"var(--border)"}`, borderRadius:6, background:selected?o.c+"22":"transparent", color:selected?o.c:"var(--muted)", fontSize:12, fontWeight:600 }}>
+                    {o.l}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
