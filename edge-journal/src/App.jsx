@@ -109,7 +109,7 @@ const MISTAKE_OPTIONS = [
 ];
 
 // ─── CANDLE TYPES ─────────────────────────────────────────────────────────────
-const CANDLE_TYPES = ["Bullish", "Bearish", "Doji", "Spinning Top", "Hammer", "Hanging Man", "Engulfing", "Harami"];
+const CANDLE_TYPES = ["Bullish", "Bearish", "Doji", "1", "2", "3"];
 const TIMEFRAMES = ["4H", "1H", "30m", "15m", "5m"];
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
