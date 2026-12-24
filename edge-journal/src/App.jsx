@@ -1200,10 +1200,17 @@ function TradeDetailPage({ trades, selectedDayId, selectedTradeId, onBack, dayMe
                 <div style={{ display:"flex", gap:4, flexWrap:"wrap", flex:1 }}>
                   {CANDLE_TYPES.map(ct=>{
                     const candleKey = `candle_${tf}`;
-                    const selected = n[candleKey] === ct;
+                    const selected = (n[candleKey]||[]).includes(ct);
+                    const isBullish = ct === "Bullish";
+                    const isBearish = ct === "Bearish";
+                    const color = isBullish ? "var(--green)" : isBearish ? "var(--red)" : "var(--blue)";
                     return (
-                      <button key={ct} type="button" onClick={()=>upd(candleKey, selected?null:ct)}
-                        style={{ padding:"4px 10px", borderRadius:5, fontSize:10, fontFamily:"var(--font-mono)", border:`1px solid ${selected?"var(--blue)":"var(--border)"}`, background:selected?"var(--blue)22":"transparent", color:selected?"var(--blue)":"var(--muted)" }}>
+                      <button key={ct} type="button" onClick={()=>{
+                        const current = n[candleKey]||[];
+                        const updated = selected ? current.filter(x=>x!==ct) : [...current, ct];
+                        upd(candleKey, updated.length>0?updated:null);
+                      }}
+                        style={{ padding:"4px 10px", borderRadius:5, fontSize:10, fontFamily:"var(--font-mono)", border:`1px solid ${selected?color:"var(--border)"}`, background:selected?color+"22":"transparent", color:selected?color:"var(--muted)" }}>
                         {ct}
                       </button>
                     );
