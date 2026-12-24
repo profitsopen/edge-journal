@@ -271,6 +271,8 @@ function parseCSV(text) {
     && (normalizedHeaders.includes("avgexitprice") || normalizedHeaders.includes("exitprice"))
     && (normalizedHeaders.includes("profitloss") || normalizedHeaders.includes("pnl") || normalizedHeaders.includes("pl") || normalizedHeaders.includes("realizedpandl"));
 
+  const isGenericBroker = normalizedHeaders.includes("contractname") && normalizedHeaders.includes("enteredat") && normalizedHeaders.includes("exitedat") && normalizedHeaders.includes("pnl") && normalizedHeaders.includes("type");
+
   const hasRoundTripColumns = headers.some((h) => ["entryPrice", "Entry Price", "exitPrice", "Exit Price", "P&L", "pnl"].includes(h));
 
   if (isTradovate) {
@@ -323,6 +325,61 @@ function parseCSV(text) {
     return grouped.length
       ? { trades: grouped, skipped }
       : { trades: [], skipped, error: "Could not recognize Tradovate CSV columns." };
+  }
+
+  if (isGenericBroker) {
+    const trades = [];
+    let skipped = 0;
+
+    for (const r of rows) {
+      const symbol = get(r, ["ContractName", "contractname", "Contract", "Symbol"]).toUpperCase() || "UNKNOWN";
+      const typeRaw = get(r, ["Type", "type"]).toUpperCase();
+      const side = typeRaw.includes("SHORT") || typeRaw.includes("SELL") ? "SHORT" : "LONG";
+      const contracts = Math.max(1, Math.round(toNum(get(r, ["Size", "size"]), 1)));
+      const entryPrice = toNum(get(r, ["EntryPrice", "entryprice"]), NaN);
+      const exitPrice = toNum(get(r, ["ExitPrice", "exitprice"]), NaN);
+      const pnl = toNum(get(r, ["PnL", "pnl"]), NaN);
+      const fees = toNum(get(r, ["Fees", "fees"]), 0);
+      const commissions = toNum(get(r, ["Commissions", "commissions"]), 0);
+
+      const enteredAtStr = get(r, ["EnteredAt", "enteredat"]);
+      const exitedAtStr = get(r, ["ExitedAt", "exitedat"]);
+      const tradeDayStr = get(r, ["TradeDay", "tradeday"]);
+
+      const date = tradeDayStr ? toIsoDate(tradeDayStr) : toIsoDate(enteredAtStr);
+      const entryTime = toClock(enteredAtStr);
+      const exitTime = toClock(exitedAtStr);
+
+      if (!date || !Number.isFinite(entryPrice) || !Number.isFinite(exitPrice) || !Number.isFinite(pnl)) {
+        skipped += 1;
+        continue;
+      }
+
+      const netPnl = Number((pnl - Math.abs(fees) - Math.abs(commissions)).toFixed(2));
+
+      const trade = {
+        id: "",
+        date,
+        symbol,
+        side,
+        contracts,
+        entryTime,
+        exitTime,
+        entryPrice,
+        exitPrice,
+        pnl: netPnl,
+        ticks: 0,
+        duration: "—",
+        win: netPnl > 0,
+      };
+      trade.id = makeTradeId(trade);
+      trades.push(trade);
+    }
+
+    const grouped = groupFills(trades);
+    return grouped.length
+      ? { trades: grouped, skipped }
+      : { trades: [], skipped, error: "Could not recognize CSV columns." };
   }
 
   if (hasRoundTripColumns) {
